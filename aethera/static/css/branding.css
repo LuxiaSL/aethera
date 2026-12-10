@@ -1253,15 +1253,58 @@ article.post-body {
     }
 }
 
-#post-caustics-canvas {
+/* Soft rect: the feathered white (or black) panel behind post bodies, post
+ * segments, the comment form and each comment.
+ *
+ * This is plain CSS on purpose. It used to be a WebGL quad copied into one 2D
+ * canvas per panel, resized and redrawn every frame. A canvas the size of a
+ * long segment at 3x is ~20 megapixels: past iOS Safari's canvas limits, and
+ * reallocated 60 times a second. That crashed the page on iPhones.
+ *
+ * The mask is the old shader's edge: a 48px smoothstep on each side, the two
+ * axes multiplied together. The stops bake in how the old canvas composited
+ * (premultiplied white drawn with SRC_ALPHA blending reads brighter than a
+ * straight alpha ramp), fitted for the mid-tone background video.
+ */
+:root {
+    --soft-rect-color: #fff;
+    --soft-rect-ramp-in: rgba(0,0,0,0) 0, rgba(0,0,0,.07) 6px, rgba(0,0,0,.244) 12px,
+        rgba(0,0,0,.461) 18px, rgba(0,0,0,.667) 24px, rgba(0,0,0,.828) 30px,
+        rgba(0,0,0,.932) 36px, rgba(0,0,0,.984) 42px, #000 48px;
+    --soft-rect-ramp-out: #000 calc(100% - 48px), rgba(0,0,0,.984) calc(100% - 42px),
+        rgba(0,0,0,.932) calc(100% - 36px), rgba(0,0,0,.828) calc(100% - 30px),
+        rgba(0,0,0,.667) calc(100% - 24px), rgba(0,0,0,.461) calc(100% - 18px),
+        rgba(0,0,0,.244) calc(100% - 12px), rgba(0,0,0,.07) calc(100% - 6px),
+        rgba(0,0,0,0) 100%;
+}
+
+article.post-body::before,
+.post-segment::before,
+.comments-section .comment-form::before,
+.comments-section .comment::before {
+    content: '';
     position: absolute;
     top: -1rem;
-    left: -6rem;
     right: -6rem;
-    width: calc(100% + 12rem);
-    height: calc(100% + 2rem);
+    bottom: -2rem;
+    left: -6rem;
     z-index: -1;
     pointer-events: none;
+    background: var(--soft-rect-color);
+    -webkit-mask-image:
+        linear-gradient(to right, var(--soft-rect-ramp-in), var(--soft-rect-ramp-out)),
+        linear-gradient(to bottom, var(--soft-rect-ramp-in), var(--soft-rect-ramp-out));
+    mask-image:
+        linear-gradient(to right, var(--soft-rect-ramp-in), var(--soft-rect-ramp-out)),
+        linear-gradient(to bottom, var(--soft-rect-ramp-in), var(--soft-rect-ramp-out));
+    /* multiply the two ramps: legacy WebKit keyword first, then the standard one */
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+}
+
+/* A segmented post paints one soft rect per segment instead of one for the article */
+article.post-body:has(.post-segment)::before {
+    display: none;
 }
 
 /* Post segments (content split by <hr>) */
@@ -1288,13 +1331,13 @@ article.post-body .post-content:has(.post-segment) {
 }
 
 /* Normalize spacing at segment edges - remove margins from first/last content */
-.post-segment > *:nth-child(2),
-.post-segment > *:nth-child(2) > *:first-child,
-.post-segment > *:nth-child(2) > *:first-child > *:first-child,
-.post-segment > h2:nth-child(2),
-.post-segment > h3:nth-child(2),
-.post-segment > section:nth-child(2) > h2:first-child,
-.post-segment > section:nth-child(2) > h3:first-child {
+.post-segment > *:first-child,
+.post-segment > *:first-child > *:first-child,
+.post-segment > *:first-child > *:first-child > *:first-child,
+.post-segment > h2:first-child,
+.post-segment > h3:first-child,
+.post-segment > section:first-child > h2:first-child,
+.post-segment > section:first-child > h3:first-child {
     margin-top: 0 !important;
 }
 
@@ -1308,17 +1351,6 @@ article.post-body .post-content:has(.post-segment) {
 .post-segment ol:last-child,
 .post-segment blockquote:last-child {
     margin-bottom: 0 !important;
-}
-
-.segment-bg-canvas {
-    position: absolute;
-    top: -1rem;
-    left: -6rem;
-    right: -6rem;
-    width: calc(100% + 12rem);
-    height: calc(100% + 2rem);
-    z-index: -1;
-    pointer-events: none;
 }
 
 article.post a,
@@ -1502,17 +1534,6 @@ article.post-body .prose blockquote p {
     padding: 3rem 2.5rem;
 }
 
-.comments-section .comment-form .comment-bg-canvas {
-    position: absolute;
-    top: -1rem;
-    left: -6rem;
-    right: -6rem;
-    width: calc(100% + 12rem);
-    height: calc(100% + 2rem);
-    z-index: -1;
-    pointer-events: none;
-}
-
 .comments-section .comment-form form {
     background: transparent !important;
     border: none !important;
@@ -1554,15 +1575,9 @@ article.post-body .prose blockquote p {
     margin-bottom: 3rem;
 }
 
-.comments-section .comment .comment-bg-canvas {
-    position: absolute;
+.comments-section .comment::before {
     top: -1.5rem;
-    left: -6rem;
-    right: -6rem;
-    width: calc(100% + 12rem);
-    height: calc(100% + 3rem);
-    z-index: -1;
-    pointer-events: none;
+    bottom: -1.5rem;
 }
 
 .comments-section .comment-header {

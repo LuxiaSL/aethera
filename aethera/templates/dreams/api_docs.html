@@ -34,7 +34,7 @@
 {% endblock %}
 
 {% block extra_head %}
-<link href="/static/css/dreams.css" rel="stylesheet">
+<link href="/static/css/dreams.css?v=4" rel="stylesheet">
 {% endblock %}
 
 {% block content %}
@@ -58,7 +58,6 @@
 
 <!-- Post body with soft fade background -->
 <article class="post-body dreams-inverted">
-    <canvas id="post-caustics-canvas"></canvas>
     <div class="post-content e-content">
         {{ content_html | safe }}
     </div>
@@ -67,7 +66,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="/static/js/post-caustics.js"></script>
 <script>
 // Frame-blended background video for smooth slow-motion
 (function() {

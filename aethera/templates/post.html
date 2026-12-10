@@ -76,7 +76,6 @@
 
 <!-- Post body with rectangular white background -->
 <article class="post-body">
-    <canvas id="post-caustics-canvas"></canvas>
     <div class="post-content e-content">
         {{ post.content_html | safe }}
     </div>
@@ -120,8 +119,6 @@
 {% endblock %}
 
 {% block scripts %}
-<!-- Post caustics background -->
-<script src="/static/js/post-caustics.js"></script>
 <!-- 4chan-style comment system -->
 <script src="/static/js/comments.js"></script>
 <script>
