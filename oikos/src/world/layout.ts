@@ -42,6 +42,8 @@ export const PLACEMENTS: Record<string, Placement> = {
   apeiron: { angle: -56, r: 4.2, y: 0, style: 'black', screenW: 1.15, channel: 5 },
   irc: { angle: -56, r: 4.2, y: 0, style: 'beige', screenW: 0.95, on: 'apeiron', channel: 6 },
   syrinx: { angle: 56, r: 4.2, y: 0.28, style: 'grey', screenW: 1.08, channel: 7 },
+  // a game stacked on a game: heresiarch's set sits on afterlife's
+  heresiarch: { angle: 30, r: 4.5, y: 0, style: 'grey', screenW: 0.95, on: 'afterlife', channel: 8 },
   // past æthera: hung from the power lines
   parlor: { angle: -18, r: 6.8, y: 3.9, style: 'beige', screenW: 1.1, hang: true, channel: 9 },
 };

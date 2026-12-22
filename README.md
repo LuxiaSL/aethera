@@ -24,6 +24,7 @@ stops, a room of old televisions, and a few small creatures.
 | [`/apeiron`](https://aetherawi.red/apeiron) | the prompt space that feeds the dream, drawn as 3D ASCII geometry. |
 | [`/syrinx`](https://aetherawi.red/syrinx) | a creature made of springs that you can hear. |
 | [`/afterlife`](https://aetherawi.red/afterlife) | a universe that runs in your browser and makes music. |
+| [`/heresiarch/`](https://aetherawi.red/heresiarch/) | a roguelike JRPG whose Python engine runs in your browser. Walk shrine floors and fight with Cheat and Survive. |
 
 For machines and feed readers there are [`/llms.txt`](https://aetherawi.red/llms.txt),
 [`/feed.xml`](https://aetherawi.red/feed.xml) and a plain-text or Markdown copy of every post.

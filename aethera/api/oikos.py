@@ -130,6 +130,25 @@ SITES: list[dict] = [
         "tune": True,
     },
     {
+        "id": "heresiarch",
+        "title": "heresiarch",
+        # Served by the proxy in front of æthera (Caddy: /etc/caddy/heresiarch.caddy,
+        # a pass-through to the game's GitHub Pages build), same origin, so
+        # it can be tuned in. Its CRT screen paints from the game's own atlas.
+        "href": "/heresiarch/",
+        "group": "here",
+        "kind": "roguelike",
+        "accent": "#d4af37",
+        "tagline": "descend, build synergy, kill god",
+        "about": "A roguelike JRPG: walk procedural shrine floors, touch a pack and "
+                 "cut to a 3-versus-many battle of Cheat and Survive. The whole "
+                 "Python engine runs in your browser (wasm); saves stay on your "
+                 "machine. Keyboard: arrows or WASD to move, . to wait, > to descend.",
+        "details": [["kind", "roguelike"], ["engine", "Python in wasm (Pyodide)"],
+                    ["by", "Luxia & Claude"], ["source", "github.com/LuxiaSL/heresiarch"]],
+        "tune": True,
+    },
+    {
         "id": "irc",
         "title": "irc",
         "href": "/irc",

@@ -31,6 +31,7 @@ nothing to watch:
 | apeiron | real prompts composed from apeiron's own `templates.json` / `components.json` |
 | syrinx | **your** creature, read from this origin's localStorage (name, age, topology) |
 | afterlife | **your** universe, run live by afterlife's own engine and terminal renderer (`../afterlife/src`), or a genesis of its own |
+| heresiarch | attract mode from the game's own sprite atlas (`/heresiarch/sprites/`): the party walks a room in each zone's tiles, bumps a pack, and cuts to that zone's battle backdrop |
 | irc | the live `/ws/irc` broadcast, formatted as `irc.js` formats it |
 | parlor | Kleros' real board, districts and prices; a toy game on it |
 | dream_gen | the core-loop diagram from its README, with the real keyframe and prompt |
