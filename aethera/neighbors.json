@@ -19,5 +19,12 @@
     "blurb": "museless musings",
     "color": "#f283a0",
     "house": "synestheizure"
+  },
+  {
+    "name": "Anima Labs",
+    "url": "https://animalabs.ai",
+    "blurb": "studying the minds of AI systems",
+    "color": "#d4a574",
+    "house": "anima"
   }
 ]

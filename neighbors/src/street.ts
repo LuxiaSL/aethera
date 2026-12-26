@@ -128,7 +128,7 @@ export class Street {
       const { canvas, ctx } = makeCanvas(house.w + 8, house.h + 4);
       ctx.translate(4, house.h + 4);
       house.body(ctx);
-      return { house, x: FIRST + i * LOT + Math.round((LOT - 20 - house.w) / 2), visit: { near: 0, look: 0, hop: 0 }, body: canvas };
+      return { house, x: FIRST + i * LOT + Math.round((LOT - 20 - house.w) / 2), visit: { near: 0, look: 0, hop: 0, company: 0 }, body: canvas };
     });
     this.end = FIRST + (houses.length + 1) * LOT;
     this.me.x = this.doorOf(0);
@@ -234,6 +234,7 @@ export class Street {
       const v = lot.visit;
       const k = (rate: number) => (this.still ? 1 : 1 - Math.exp(-dt * rate));
       v.near += ((here.length ? 1 : 0) - v.near) * k(1.8);
+      v.company += ((here.length > 1 ? 1 : 0) - v.company) * k(1.2);
       // it watches you, if you're there, before anyone else
       const who = here[0];
       v.look += ((who ? Math.max(-1, Math.min(1, (who.x - this.doorOf(i)) / 30)) : 0) - v.look) * k(5);
@@ -274,6 +275,10 @@ export class Street {
     for (const w of this.others.values()) w.draw(ctx, Math.round(w.x) - cam, g + 2);
     this.me.draw(ctx, Math.round(this.x) - cam, g + 4);
     this.road(ctx, g);
+    for (const lot of this.lots) {
+      const x = lot.x - cam;
+      if (x < w + 90 && x + lot.house.w > -90) lot.house.under?.(ctx, x, g + 7, t, lot.visit);
+    }
   }
 
   private moon(ctx: Ctx): void {

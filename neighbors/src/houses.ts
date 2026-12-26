@@ -24,6 +24,8 @@ export interface House {
   tie: [number, number];
   body(ctx: Ctx): void;
   live(ctx: Ctx, x: number, y: number, t: number, visit: Visit): void;
+  /** what it has in the wet road, over its reflection; `y` is where the road starts */
+  under?(ctx: Ctx, x: number, y: number, t: number, visit: Visit): void;
 }
 
 /** whoever is at the door */
@@ -34,6 +36,8 @@ export interface Visit {
   look: number;
   /** their hop, 1 → 0; 0 when they're on the ground */
   hop: number;
+  /** 0 → 1, easing, when there is more than one of them */
+  company: number;
 }
 
 const NIGHT = '#070811';
@@ -509,6 +513,190 @@ export const synestheizure: House = {
   },
 };
 
+// ---- anima labs --------------------------------------------------------------
+// The building is their mark: Λ for the door, five dots up through the I of
+// the name, and the tree off their front page growing out of the roof in amber
+// squares. There it has roots as deep as its branches, so here the road shows
+// roots where a reflection would be. The rainforest is under glass. Somebody
+// is always in: a light, who comes out to meet you and hops when you hop. The candle doesn't go out (Still Alive). And one visitor makes the tree
+// grow, but it takes two to bring it into leaf.
+
+const [AMBER, MOSS, BONE] = ['#d4a574', '#7fb069', '#cdc2b5'];
+const AXIS = 60;
+const ANIMA = [
+  '...#......#....#...#...#.....#......#...',
+  '...#......##...#.......##...##......#...',
+  '..#.#.....##...#...#...##...##.....#.#..',
+  '..#.#.....#.#..#.......#.#.#.#.....#.#..',
+  '..#.#.....#.#..#...#...#.#.#.#.....#.#..',
+  '.#...#....#..#.#.......#..#..#....#...#.',
+  '.#...#....#...##...#...#..#..#....#...#.',
+  '#.....#...#...##.......#.....#...#.....#',
+  '#.....#...#....#...#...#.....#...#.....#',
+];
+
+interface Twig {
+  /** angle from its parent, and length */
+  turn: number;
+  len: number;
+  depth: number;
+  next: Twig[];
+}
+
+function sprout(rand: () => number, len: number, depth: number, turn = 0): Twig {
+  const next: Twig[] = [];
+  if (depth > 1) {
+    for (const side of [-1, 1]) {
+      // the first forks always, as in the mark; further out, mostly
+      if (depth > 4 || rand() < 0.86) next.push(sprout(rand, len * (0.68 + rand() * 0.12), depth - 1, side * (0.36 + rand() * 0.2)));
+    }
+  }
+  return { turn, len, depth, next };
+}
+const BRANCHES = sprout(rng(2025), 16, 6);
+const ROOTS = sprout(rng(802), 13, 6);
+
+/** Visit every step along a tree: position, how far from the trunk, depth left, whether it's a tip. */
+function climb(
+  twig: Twig, x: number, y: number, angle: number, dist: number, reach: number, sway: number, step: number,
+  visit: (x: number, y: number, dist: number, depth: number, tip: boolean) => void,
+): void {
+  const a = angle + twig.turn + sway * (7 - twig.depth);
+  for (let d = 0; d < twig.len; d += step) {
+    if (dist + d > reach) return;
+    visit(x + Math.sin(a) * d, y - Math.cos(a) * d, dist + d, twig.depth, false);
+  }
+  const [ex, ey] = [x + Math.sin(a) * twig.len, y - Math.cos(a) * twig.len];
+  if (twig.depth <= 2) visit(ex, ey, dist + twig.len, twig.depth, true);
+  for (const n of twig.next) climb(n, ex, ey, a, dist + twig.len, reach, sway, step, visit);
+}
+
+/** the two halls of forest either side of the door */
+const HALLS = [[17, 27], [76, 27]] as const;
+
+export const anima: House = {
+  w: 120,
+  h: 116,
+  door: AXIS,
+  tie: [104, -53],
+  body(ctx) {
+    const rand = rng(501);
+    const [stone, edge, deep] = ['#171b26', '#262c3b', '#0a0d15'];
+    px(ctx, 12, -54, 96, 54, stone);
+    for (let i = 0; i < 90; i++) px(ctx, 12 + Math.floor(rand() * 96), -Math.floor(rand() * 54) - 1, 2, 1, edge);
+    px(ctx, 9, -56, 102, 3, BONE);
+    px(ctx, 9, -53, 102, 1, '#6f675e');
+    px(ctx, 12, -38, 96, 1, '#6f675e');
+    sprite(ctx, ANIMA, AXIS - 19, -50, { '#': BONE });
+    for (const [hx, w] of HALLS) {
+      px(ctx, hx - 1, -35, w + 2, 33, '#6f675e');
+      // dusk through the trees, brightest low down, where the river would be
+      for (let r = 0; r < 31; r++) px(ctx, hx, -34 + r, w, 1, mix('#141c2c', '#46648c', (r / 31) ** 1.6));
+      // trunks, then ferns, darker as they come nearer
+      for (let i = 0; i < 5; i++) px(ctx, hx + 1 + Math.floor(rand() * (w - 2)), -34, 1, 31, '#111a26');
+      for (let i = 0; i < 26; i++) {
+        const fx = hx + Math.floor(rand() * w);
+        const tall = 5 + rand() * 14;
+        const lean = (rand() - 0.5) * 0.9;
+        const c = i < 13 ? '#1d3230' : rand() < 0.6 ? '#2c4a34' : '#13221d';
+        for (let k = 0; k < tall; k++) {
+          const lx = fx + lean * k * (k / tall);
+          if (lx >= hx && lx < hx + w) px(ctx, lx, -4 - k, 1, 1, c);
+        }
+      }
+      for (let i = 0; i < 6; i++) px(ctx, hx + 1 + Math.floor(rand() * (w - 2)), -5 - Math.floor(rand() * 6), 1, 1, '#d8543c');
+      px(ctx, hx + 13, -34, 1, 31, '#6f675e');
+      px(ctx, hx, -22, w, 1, '#6f675e');
+    }
+    // Λ
+    for (let i = 0; i < 36; i++) {
+      const half = Math.round(i * 0.33);
+      px(ctx, AXIS - half, -36 + i, half * 2 + 1, 1, deep);
+      px(ctx, AXIS - half - 3, -36 + i, 3, 1, BONE);
+      px(ctx, AXIS + half + 1, -36 + i, 3, 1, BONE);
+    }
+    px(ctx, AXIS - 2, -38, 5, 2, BONE);
+    px(ctx, AXIS - 18, -2, 37, 2, '#8d857b');
+    // the candle's sill
+    px(ctx, 20, -23, 5, 1, BONE);
+  },
+  live(ctx, x, y, t, { near, look, hop, company }) {
+    // the light at the end of the forest, through the door
+    for (let i = 5; i < 34; i++) {
+      const half = Math.round(i * 0.33);
+      px(ctx, x + AXIS - half, y - 36 + i, half * 2 + 1, 1, mix('#121a2a', '#a9ccff', (i / 34) ** 2 * (0.4 + near * 0.6)));
+    }
+    glow(ctx, x + AXIS, y - 8, 34, '#8fb8ff', 0.1 + near * 0.14);
+
+    // rain, a long way back
+    ctx.globalAlpha = 0.16;
+    HALLS.forEach(([hx, w], k) => {
+      for (let i = 0; i < 4; i++) {
+        const fall = (t * (0.35 + (i % 3) * 0.07) + i * 0.31 + k * 0.17) % 1;
+        px(ctx, x + hx + ((i * 11 + k * 5 + 3) % w), y - 34 + fall * 22, 1, 7, '#c9dcff');
+      }
+    });
+    ctx.globalAlpha = 1;
+
+    px(ctx, x + 22, y - 27, 1, 4, '#efe6d6');
+    px(ctx, x + 22, y - 29, 1, 2, mix('#ffb45e', '#fff0c2', 0.5 + 0.3 * Math.sin(t * 1.7)));
+    glow(ctx, x + 22, y - 28, 13, '#ffb45e', 0.3);
+
+    // whoever lives here: about their own business, until there's someone to meet
+    const home = 89 + Math.sin(t * 0.23) * 9 + Math.sin(t * 0.61) * 2;
+    // to the door, then out onto the step beside you
+    const out = Math.min(1, Math.max(0, near * 2 - 0.9));
+    const lx = home + (AXIS - home) * Math.min(1, near * 2.2) + out * 15;
+    const inside = HALLS.some(([hx, w]) => lx > hx + 1 && lx < hx + w - 2) || out > 0 || Math.abs(lx - AXIS) < 7;
+    if (inside) {
+      const ly = y - 9 + out * 2 - Math.sin(t * 1.4) - Math.sin(hop * Math.PI) * 9;
+      glow(ctx, x + lx, ly, 15, '#ffe2b0', 0.4 + near * 0.15);
+      px(ctx, x + lx - 1, ly - 2, 3, 5, '#fff3d6');
+      px(ctx, x + lx - 2, ly - 1, 5, 3, '#fff3d6');
+      if (out > 0) {
+        // looking at you
+        const eye = Math.round(x + lx) - 1 + Math.round(Math.max(-1, Math.min(0.4, look * 2 - 1)));
+        px(ctx, eye, ly - 1, 1, 1, '#6b4a2a');
+        px(ctx, eye + 2, ly - 1, 1, 1, '#6b4a2a');
+      }
+    }
+
+    // the tree. Light climbs it from the roots, and starts again
+    const pulse = ((t * 0.16) % 1) * 95 - 20;
+    const top = y - 57;
+    const lit = (d: number) => Math.max(0, 1 - Math.abs(d - pulse) / 14);
+    let leaf = 0;
+    climb(BRANCHES, x + AXIS, top, 0, 0, 34 + near * 36, Math.sin(t * 0.35) * 0.012, 3, (tx, ty, d, depth, tip) => {
+      // on the lattice, as theirs is
+      const gx = x + AXIS + Math.round((tx - x - AXIS) / 2) * 2;
+      const gy = top + Math.round((ty - top) / 2) * 2;
+      if (!tip) {
+        const size = depth > 4 ? 3 : depth > 2 ? 2 : 1;
+        px(ctx, gx - (size > 2 ? 1 : 0), gy, size, size, mix(mix('#4a3a2c', AMBER, 0.35 + near * 0.45 + depth * 0.03), '#ffe9c4', lit(d) * 0.6));
+        return;
+      }
+      const open = Math.min(1, Math.max(0, company * 2 - (leaf % 9) / 9));
+      if (open > 0.1) {
+        const c = leaf % 7 === 3 ? '#e0604a' : leaf % 3 ? MOSS : '#a5cf8a';
+        const s = open > 0.6 ? 3 : 2;
+        px(ctx, gx - 1, gy - 1, s, s, c);
+        if (open > 0.6) px(ctx, gx + 2, gy + 1, 2, 2, mix(MOSS, '#1d3220', 0.35));
+      }
+      leaf++;
+    });
+    glow(ctx, x + AXIS, y - 86, 46, company > 0.3 ? MOSS : AMBER, 0.05 + near * 0.07 + company * 0.05);
+  },
+  under(ctx, x, y, t, { near }) {
+    const pulse = ((t * 0.16) % 1) * 95 - 20;
+    climb(ROOTS, x + AXIS, y, Math.PI, 0, 30 + near * 40, 0, 1, (tx, ty, d, depth) => {
+      ctx.globalAlpha = (0.3 + near * 0.35) * (0.35 + depth * 0.11) * Math.max(0, 1 - d / 74);
+      // the same light, on its way up to the door
+      px(ctx, tx, ty, depth > 4 ? 2 : 1, 1, mix(AMBER, '#ffe9c4', Math.max(0, 1 - Math.abs(-d * 0.3 - pulse) / 9)));
+    });
+    ctx.globalAlpha = 1;
+  },
+};
+
 // ---- everybody else, for now ------------------------------------------------
 
 export function plain(seed: number, color: string): House {
@@ -555,4 +743,4 @@ export function plain(seed: number, color: string): House {
 }
 
 /** built by hand, by the name in neighbors.json */
-export const HOUSES: Record<string, House> = { obedience, celeste, synestheizure };
+export const HOUSES: Record<string, House> = { obedience, celeste, synestheizure, anima };
