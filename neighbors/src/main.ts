@@ -7,8 +7,9 @@
  * the page.
  */
 
+import { company } from './company';
 import { makeCanvas } from './pixels';
-import { Street, type NeighborEntry } from './street';
+import { ROAD, Street, type NeighborEntry } from './street';
 
 function start(): void {
   const data = document.getElementById('neighbors-data');
@@ -55,6 +56,12 @@ function start(): void {
     place();
   };
 
+  const others = company(street);
+  const hop = (): void => {
+    street.hop();
+    others.hopped();
+  };
+
   // ---- walking ----
   const held = new Set<number>();
   const go = (): void => {
@@ -68,6 +75,9 @@ function start(): void {
     if (dir) {
       held.delete(dir);
       held.add(dir);
+      e.preventDefault();
+    } else if (e.key === ' ') {
+      if (!e.repeat) hop();
       e.preventDefault();
     } else if (e.key === 'ArrowUp' || (e.key === 'Enter' && document.activeElement === document.body)) {
       items[street.at()]?.querySelector('a')?.click();
@@ -83,11 +93,18 @@ function start(): void {
     held.clear();
   });
   view.addEventListener('pointerdown', (e) => {
-    street.walkToward(e.clientX / scale);
+    // tap yourself to hop; anywhere else, to go there
+    const feet = small.canvas.height - ROAD + 4;
+    const [px, py] = [e.clientX / scale, e.clientY / scale];
+    if (Math.abs(px - street.viewX) < 9 && py > feet - 24 && py < feet + 6) {
+      hop();
+      return;
+    }
+    street.walkToward(px);
     view.setPointerCapture(e.pointerId);
   });
   view.addEventListener('pointermove', (e) => {
-    if (e.buttons) street.walkToward(e.clientX / scale);
+    if (view.hasPointerCapture(e.pointerId)) street.walkToward(e.clientX / scale);
   });
   addEventListener('wheel', (e) => street.walkTo(street.x + (e.deltaY + e.deltaX) * 0.35), { passive: true });
   items.forEach((li, i) => {
@@ -108,6 +125,7 @@ function start(): void {
     last = now;
     go();
     frame(dt);
+    others.tell(now);
   };
   document.addEventListener('visibilitychange', () => {
     cancelAnimationFrame(raf);
@@ -120,7 +138,7 @@ function start(): void {
   document.documentElement.classList.add('walking');
   raf = requestAnimationFrame(loop);
   // out of the house and off to the first one along
-  if (neighbors.length) setTimeout(() => !held.size && !street.moving && street.walkTo(street.doorOf(1) - 30), still ? 0 : 900);
+  if (neighbors.length) setTimeout(() => !held.size && !street.moving && street.walkTo(street.doorOf(1) - 30 + (Math.random() - 0.5) * 28), still ? 0 : 900);
 }
 
 try {

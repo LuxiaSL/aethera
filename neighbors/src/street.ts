@@ -29,7 +29,7 @@ interface Lot {
 const LOT = 156;
 const FIRST = 24;
 /** from the bottom of the picture up to the pavement; the names go in here */
-const ROAD = 62;
+export const ROAD = 62;
 const REACH = 46; // how close counts as at the door
 const SPEED = 62;
 
@@ -47,12 +47,60 @@ const WALKER = [
   '..ccccCC..',
 ];
 
-export class Street {
-  /** the walker, and where they're headed (null: standing) */
-  x: number;
-  private target: number | null = null;
+/** face and coat, by the tint the server deals out; the first is you */
+const TINTS: readonly (readonly [string, string])[] = [
+  ['#a9f4ff', '#4a4d78'], ['#ffd98a', '#7a4a3a'], ['#ffb3c4', '#6a3a58'], ['#b8f2a0', '#3a6148'],
+  ['#d3b8ff', '#51407c'], ['#ffc09a', '#7c5a34'], ['#9fc6ff', '#34507c'], ['#f4f1ea', '#5a5a64'], ['#8ff0d0', '#2f6460'],
+];
+
+export class Walker {
+  x = 0;
+  target: number | null = null;
+  /** 1 → 0 over a hop */
+  hop = 0;
   private facing = 1;
   private stride = 0;
+
+  constructor(private readonly tint: number) {}
+
+  update(dt: number, still: boolean): void {
+    this.hop = still ? 0 : Math.max(0, this.hop - dt * 2.4);
+    if (this.target === null) return;
+    const d = this.target - this.x;
+    const step = still ? Infinity : SPEED * dt;
+    if (Math.abs(d) > 0.5) this.facing = Math.sign(d);
+    if (Math.abs(d) <= step) {
+      this.x = this.target;
+      this.target = null;
+      this.stride = 0;
+    } else {
+      this.x += Math.sign(d) * step;
+      this.stride += dt * 7;
+    }
+  }
+
+  draw(ctx: Ctx, x: number, ground: number): void {
+    const [face, coat] = TINTS[this.tint % TINTS.length] ?? ['#a9f4ff', '#4a4d78'];
+    const walking = this.target !== null;
+    const y = ground - Math.round(Math.sin(this.hop * Math.PI) * 9);
+    const bob = walking ? Math.round(Math.abs(Math.sin(this.stride))) : 0;
+    const swing = walking ? Math.sin(this.stride) * 3 : 0;
+    glow(ctx, x + this.facing * 5, y - 14, 22, face, 0.18);
+    px(ctx, x - 2 + swing, y - 4, 2, 4, '#171626');
+    px(ctx, x + 1 - swing, y - 4, 2, 4, '#1f1e33');
+    ctx.save();
+    ctx.translate(x, y - 15 - bob);
+    ctx.scale(this.facing, 1);
+    sprite(ctx, WALKER, -5, 0, { b: '#c4b99f', B: '#7d735f', s: mix('#0b1a20', face, 0.14), e: face, c: coat, C: mix(coat, '#0b0a14', 0.35) });
+    ctx.restore();
+  }
+}
+
+export class Street {
+  /** whoever this picture follows */
+  private readonly me = new Walker(0);
+  /** anyone else out tonight, by the id the server gave them */
+  readonly others = new Map<number, Walker>();
   private cam = 0;
   private t = 0;
   private readonly lots: Lot[];
@@ -76,7 +124,24 @@ export class Street {
       return { house, x: FIRST + i * LOT + Math.round((LOT - 20 - house.w) / 2), near: 0, body: canvas };
     });
     this.end = FIRST + (houses.length + 1) * LOT;
-    this.x = this.doorOf(0);
+    this.me.x = this.doorOf(0);
+  }
+
+  get x(): number {
+    return this.me.x;
+  }
+
+  /** where you are on the picture */
+  get viewX(): number {
+    return this.me.x - Math.round(this.cam);
+  }
+
+  get target(): number | null {
+    return this.me.target;
+  }
+
+  hop(): void {
+    this.me.hop = 1;
   }
 
   get count(): number {
@@ -89,11 +154,11 @@ export class Street {
   }
 
   /** which house the walker is standing at (0 is æthera), or -1 */
-  at(): number {
+  at(x = this.me.x): number {
     let best = -1;
     let d = REACH;
     this.lots.forEach((_, i) => {
-      const k = Math.abs(this.doorOf(i) - this.x);
+      const k = Math.abs(this.doorOf(i) - x);
       if (k < d) [best, d] = [i, k];
     });
     return best;
@@ -107,11 +172,11 @@ export class Street {
   }
 
   get moving(): boolean {
-    return this.target !== null;
+    return this.me.target !== null;
   }
 
   walkTo(x: number): void {
-    this.target = Math.min(this.end - 40, Math.max(FIRST, x));
+    this.me.target = Math.min(this.end - 40, Math.max(FIRST, x));
   }
 
   /** from a point on the picture */
@@ -120,7 +185,7 @@ export class Street {
   }
 
   stop(): void {
-    this.target = null;
+    this.me.target = null;
   }
 
   resize(w: number, h: number): void {
@@ -141,24 +206,14 @@ export class Street {
 
   update(dt: number): void {
     if (!this.still) this.t += dt;
-    if (this.target !== null) {
-      const d = this.target - this.x;
-      const step = this.still ? Infinity : SPEED * dt;
-      if (Math.abs(d) > 0.5) this.facing = Math.sign(d);
-      if (Math.abs(d) <= step) {
-        this.x = this.target;
-        this.target = null;
-        this.stride = 0;
-      } else {
-        this.x += Math.sign(d) * step;
-        this.stride += dt * 7;
-      }
-    }
+    const everyone = [this.me, ...this.others.values()];
+    for (const w of everyone) w.update(dt, this.still);
     const ease = this.still ? 1 : 1 - Math.exp(-dt * 4);
     this.cam += (this.camGoal() - this.cam) * ease;
-    const at = this.at();
+    // a house wakes for anybody at its door, not only you
+    const visited = new Set(everyone.map((w) => this.at(w.x)));
     this.lots.forEach((lot, i) => {
-      lot.near += ((i === at ? 1 : 0) - lot.near) * (this.still ? 1 : 1 - Math.exp(-dt * 1.8));
+      lot.near += ((visited.has(i) ? 1 : 0) - lot.near) * (this.still ? 1 : 1 - Math.exp(-dt * 1.8));
     });
   }
 
@@ -192,7 +247,8 @@ export class Street {
       lot.house.live(ctx, x, g, t, lot.near);
     }
     this.vacant(ctx, this.end - LOT + 34 - cam, g);
-    this.walker(ctx, Math.round(this.x) - cam, g + 4);
+    for (const w of this.others.values()) w.draw(ctx, Math.round(w.x) - cam, g + 2);
+    this.me.draw(ctx, Math.round(this.x) - cam, g + 4);
     this.road(ctx, g);
   }
 
@@ -268,20 +324,6 @@ export class Street {
       px(ctx, cx + 1, g - 5, 1, 1, '#e8d36a');
       px(ctx, cx + 3, g - 5, 1, 1, '#e8d36a');
     }
-  }
-
-  private walker(ctx: Ctx, x: number, y: number): void {
-    const walking = this.target !== null && !this.still;
-    const bob = walking ? Math.round(Math.abs(Math.sin(this.stride))) : 0;
-    const swing = walking ? Math.sin(this.stride) * 3 : 0;
-    glow(ctx, x + this.facing * 5, y - 14, 22, '#8fe3ec', 0.2);
-    px(ctx, x - 2 + swing, y - 4, 2, 4, '#171626');
-    px(ctx, x + 1 - swing, y - 4, 2, 4, '#1f1e33');
-    ctx.save();
-    ctx.translate(x, y - 15 - bob);
-    ctx.scale(this.facing, 1);
-    sprite(ctx, WALKER, -5, 0, { b: '#c4b99f', B: '#7d735f', s: '#143038', e: '#a9f4ff', c: '#4a4d78', C: '#34365a' });
-    ctx.restore();
   }
 
   /** wet: the street again, upside down, in ripples */
