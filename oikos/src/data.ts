@@ -55,19 +55,38 @@ export interface PostEntry {
   excerpt: string;
 }
 
+/** a friend's site: a house on the street (aethera/api/neighbors.py) */
+export interface NeighborEntry {
+  name: string;
+  url: string;
+  host: string;
+  blurb: string;
+  color: string;
+  house: string;
+}
+
 export interface Directory {
   sites: Site[];
   files: FileEntry[];
   posts: PostEntry[];
+  neighbors: NeighborEntry[];
+  /** the houses they live in, as rows of pixels */
+  houses: Record<string, string[]>;
 }
 
 export function readDirectory(): Directory {
   const el = document.getElementById('oikos-data');
   try {
     const parsed = JSON.parse(el?.textContent ?? '{}') as Partial<Directory>;
-    return { sites: parsed.sites ?? [], files: parsed.files ?? [], posts: parsed.posts ?? [] };
+    return {
+      sites: parsed.sites ?? [],
+      files: parsed.files ?? [],
+      posts: parsed.posts ?? [],
+      neighbors: parsed.neighbors ?? [],
+      houses: parsed.houses ?? {},
+    };
   } catch {
-    return { sites: [], files: [], posts: [] };
+    return { sites: [], files: [], posts: [], neighbors: [], houses: {} };
   }
 }
 

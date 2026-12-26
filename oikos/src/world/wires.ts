@@ -219,7 +219,7 @@ export function makePowerLines(): THREE.Group {
     });
   }
   // and a few that come down toward the room, where the hanging screens are
-  // (over dream_gen at -20° and parlor at +20°; see layout.ts)
+  // (over parlor at -18° and neighbors at +18°; see layout.ts)
   const drops = [
     [arms[1]?.[0], new THREE.Vector3(-2.4, 9, -6.6)],
     [arms[2]?.[3], new THREE.Vector3(2.2, 9, -6.1)],

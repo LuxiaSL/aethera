@@ -13,6 +13,7 @@ import { DreamsScreen } from './dreams';
 import { DreamsApiScreen } from './dreamsApi';
 import { HeresiarchScreen } from './heresiarch';
 import { IrcScreen } from './irc';
+import { NeighborsScreen } from './neighbors';
 import { ParlorScreen } from './parlor';
 import { H, MONO, Screen, W, type ScreenEnv } from './screen';
 import { SyrinxScreen } from './syrinx';
@@ -33,6 +34,7 @@ const PAINTERS: Record<string, new (site: Site, env: ScreenEnv) => Screen> = {
   parlor: ParlorScreen,
   dream_gen: DreamGenScreen,
   heresiarch: HeresiarchScreen,
+  neighbors: NeighborsScreen,
 };
 
 class TestCard extends Screen {

@@ -13,7 +13,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from aethera.models.base import init_db, get_session
-from aethera.api import posts, comments, seo, dreams, chronicle, apeiron, syrinx, afterlife, heresiarch, irc, oikos, chat
+from aethera.api import posts, comments, seo, dreams, chronicle, apeiron, syrinx, afterlife, heresiarch, irc, neighbors, oikos, chat
 from aethera.irc.database import init_irc_db
 from aethera.utils.security import SecurityHeadersMiddleware
 from aethera.utils.static_assets import CachedStaticFiles, SelectiveGZipMiddleware
@@ -92,6 +92,7 @@ app.include_router(syrinx.router)
 app.include_router(afterlife.router)
 app.include_router(heresiarch.router)
 app.include_router(irc.router)
+app.include_router(neighbors.router)
 app.include_router(oikos.router)
 app.include_router(chat.router)
 

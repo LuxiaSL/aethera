@@ -46,6 +46,8 @@ export const PLACEMENTS: Record<string, Placement> = {
   heresiarch: { angle: 30, r: 4.5, y: 0, style: 'grey', screenW: 0.95, on: 'afterlife', channel: 8 },
   // past æthera: hung from the power lines
   parlor: { angle: -18, r: 6.8, y: 3.9, style: 'beige', screenW: 1.1, hang: true, channel: 9 },
+  // the page is ours but every link on it leaves, so it hangs out there too
+  neighbors: { angle: 18, r: 6.8, y: 3.9, style: 'grey', screenW: 1.1, hang: true, channel: 11 },
 };
 
 export function placementFor(id: string, index: number): Placement {

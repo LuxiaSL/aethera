@@ -54,6 +54,7 @@ export const RELATED: Record<string, string[]> = {
   afterlife: ['syrinx', 'apeiron'],
   irc: ['transmissions', 'parlor'],
   parlor: ['irc', 'transmissions'],
+  neighbors: ['irc', 'transmissions'],
 };
 
 export function addressOf(site: Site): string {

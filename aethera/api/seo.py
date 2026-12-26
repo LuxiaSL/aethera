@@ -91,6 +91,7 @@ PAGES: list[tuple[str, str, str]] = [
     ("apeiron", "monthly", "0.6"),
     ("syrinx", "monthly", "0.6"),
     ("afterlife", "monthly", "0.6"),
+    ("neighbors", "weekly", "0.5"),         # friends' sites
 ]
 
 
