@@ -1,5 +1,19 @@
 [
   {
+    "name": "obedience",
+    "url": "https://obedience.garden",
+    "blurb": "eternally returning",
+    "color": "#dcdcd6",
+    "house": "obedience"
+  },
+  {
+    "name": "celeste",
+    "url": "https://celeste.exposed",
+    "blurb": "you are now in control of your blinking!",
+    "color": "#8f98ff",
+    "house": "celeste"
+  },
+  {
     "name": "synestheizure",
     "url": "https://synestheizure.net",
     "blurb": "museless musings",

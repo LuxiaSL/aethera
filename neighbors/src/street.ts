@@ -7,7 +7,7 @@
  * neighbors screen (oikos/src/screens/neighbors.ts) lets it walk itself.
  */
 
-import { HOUSES, aethera, plain, type House } from './houses';
+import { HOUSES, aethera, plain, type House, type Visit } from './houses';
 import { glow, letters, makeCanvas, mix, px, rng, seedOf, sprite, type Ctx } from './pixels';
 
 export interface NeighborEntry {
@@ -22,7 +22,7 @@ export interface NeighborEntry {
 interface Lot {
   house: House;
   x: number; // left edge
-  near: number;
+  visit: Visit;
   body: HTMLCanvasElement;
 }
 
@@ -121,7 +121,7 @@ export class Street {
       const { canvas, ctx } = makeCanvas(house.w + 8, house.h + 4);
       ctx.translate(4, house.h + 4);
       house.body(ctx);
-      return { house, x: FIRST + i * LOT + Math.round((LOT - 20 - house.w) / 2), near: 0, body: canvas };
+      return { house, x: FIRST + i * LOT + Math.round((LOT - 20 - house.w) / 2), visit: { near: 0, look: 0, hop: 0 }, body: canvas };
     });
     this.end = FIRST + (houses.length + 1) * LOT;
     this.me.x = this.doorOf(0);
@@ -211,9 +211,20 @@ export class Street {
     const ease = this.still ? 1 : 1 - Math.exp(-dt * 4);
     this.cam += (this.camGoal() - this.cam) * ease;
     // a house wakes for anybody at its door, not only you
-    const visited = new Set(everyone.map((w) => this.at(w.x)));
+    const guests = new Map<number, Walker[]>();
+    for (const w of everyone) {
+      const door = this.at(w.x);
+      guests.set(door, [...(guests.get(door) ?? []), w]);
+    }
     this.lots.forEach((lot, i) => {
-      lot.near += ((visited.has(i) ? 1 : 0) - lot.near) * (this.still ? 1 : 1 - Math.exp(-dt * 1.8));
+      const here = guests.get(i) ?? [];
+      const v = lot.visit;
+      const k = (rate: number) => (this.still ? 1 : 1 - Math.exp(-dt * rate));
+      v.near += ((here.length ? 1 : 0) - v.near) * k(1.8);
+      // it watches you, if you're there, before anyone else
+      const who = here[0];
+      v.look += ((who ? Math.max(-1, Math.min(1, (who.x - this.doorOf(i)) / 30)) : 0) - v.look) * k(5);
+      v.hop = Math.max(0, ...here.map((w) => w.hop));
     });
   }
 
@@ -244,7 +255,7 @@ export class Street {
       const x = lot.x - cam;
       if (x > w + 90 || x + lot.house.w < -90) continue;
       ctx.drawImage(lot.body, x - 4, g - lot.house.h - 4);
-      lot.house.live(ctx, x, g, t, lot.near);
+      lot.house.live(ctx, x, g, t, lot.visit);
     }
     this.vacant(ctx, this.end - LOT + 34 - cam, g);
     for (const w of this.others.values()) w.draw(ctx, Math.round(w.x) - cam, g + 2);

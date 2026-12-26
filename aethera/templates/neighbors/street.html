@@ -36,6 +36,7 @@
     #view { display: none; }
     .plate { display: block; margin-bottom: 20px; }
     .name { display: block; font-size: 32px; color: var(--c); }
+    .blurb { display: block; }
     a:hover .name, a:focus-visible .name { text-decoration: underline; }
 
     .walking, .walking body { height: 100%; overflow: hidden; }
@@ -47,9 +48,15 @@
     .walking li { position: absolute; left: 0; top: 0; }
     .walking a { display: block; pointer-events: auto; outline-offset: 6px; }
     .walking a::before { content: ''; display: block; height: var(--h); }
-    .walking .plate { position: absolute; left: 50%; width: max-content; max-width: min(300px, 92vw); padding-top: 26px; margin: 0; transform: translateX(-50%); text-align: center; text-shadow: 0 0 6px #04040b, 0 0 2px #04040b; opacity: 0.4; transition: opacity 0.6s; }
+    .walking .plate { position: absolute; left: 50%; width: max-content; max-width: min(400px, 94vw); padding-top: 26px; margin: 0; transform: translateX(-50%); text-align: center; text-shadow: 0 0 6px #04040b, 0 0 2px #04040b; opacity: 0.4; transition: opacity 0.6s; }
     .walking .at .plate, .walking a:hover .plate, .walking a:focus-visible .plate { opacity: 1; }
-    @media (prefers-reduced-motion: reduce) { .walking .plate { transition: none; } }
+    .walking .blurb { opacity: 0; transition: opacity 0.6s; }
+    .walking .at .blurb, .walking a:hover .blurb, .walking a:focus-visible .blurb { opacity: 1; }
+    @media (max-width: 600px) {
+        .walking .plate { max-width: 230px; padding-top: 18px; font-size: 20px; }
+        .walking .name { font-size: 28px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .walking .plate, .walking .blurb { transition: none; } }
 </style>
 </head>
 <body>
@@ -60,7 +67,7 @@
     <li style="--c: #ffb000"><a href="/" target="_top" hx-boost="false"><span class="plate"><span class="name">æthera</span></span></a></li>
     {% for n in neighbors %}
     <li style="--c: {{ n.color }}">
-        <a href="{{ n.url }}" target="_blank" rel="noopener"><span class="plate"><span class="name">{{ n.name }}</span> {{ n.host }}{% if n.blurb %}<br>{{ n.blurb }}{% endif %}</span></a>
+        <a href="{{ n.url }}" target="_blank" rel="noopener"><span class="plate"><span class="name">{{ n.name }}</span> {{ n.host }}{% if n.blurb %}<span class="blurb">{{ n.blurb }}</span>{% endif %}</span></a>
     </li>
     {% endfor %}
 </ul>
