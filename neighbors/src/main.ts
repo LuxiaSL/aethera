@@ -9,7 +9,7 @@
 
 import { company } from './company';
 import { makeCanvas } from './pixels';
-import { ROAD, Street, type NeighborEntry } from './street';
+import { Street, type NeighborEntry } from './street';
 
 function start(): void {
   const data = document.getElementById('neighbors-data');
@@ -94,7 +94,7 @@ function start(): void {
   });
   view.addEventListener('pointerdown', (e) => {
     // tap yourself to hop; anywhere else, to go there
-    const feet = small.canvas.height - ROAD + 4;
+    const { feet } = street;
     const [px, py] = [e.clientX / scale, e.clientY / scale];
     if (Math.abs(px - street.viewX) < 9 && py > feet - 24 && py < feet + 6) {
       hop();

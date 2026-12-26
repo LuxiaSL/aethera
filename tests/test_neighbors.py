@@ -64,3 +64,9 @@ def test_the_street_is_committed():
     """The Docker image never runs npm."""
     root = Path(__file__).resolve().parents[1]
     assert (root / "aethera/static/neighbors/neighbors.js").is_file()
+
+
+def test_the_link_card_has_its_picture(client: TestClient):
+    m = re.search(r'property="og:image" content="https://aetherawi\.red(/static/[^"]+\?v=[0-9a-f]{12})"', client.get("/neighbors").text)
+    assert m
+    assert client.get(m.group(1)).headers["content-type"] == "image/jpeg"

@@ -29,7 +29,13 @@ interface Lot {
 const LOT = 156;
 const FIRST = 24;
 /** from the bottom of the picture up to the pavement; the names go in here */
-export const ROAD = 62;
+const ROAD = 62;
+/**
+ * The same on a tall screen, as a share of its height. X opens links with the
+ * post in a sheet over the bottom quarter of the page, and the page can't
+ * tell: houses, names and walkers all have to stand clear of it.
+ */
+const ROAD_TALL = 0.4;
 const REACH = 46; // how close counts as at the door
 const SPEED = 62;
 
@@ -107,6 +113,7 @@ export class Street {
   private readonly end: number;
   private w = 1;
   private h = 1;
+  private ground = 1;
   private sky = makeCanvas(1, 1).canvas;
   private skyline = makeCanvas(1, 1).canvas;
   private readonly stars: { x: number; y: number; p: number }[] = [];
@@ -129,6 +136,11 @@ export class Street {
 
   get x(): number {
     return this.me.x;
+  }
+
+  /** the pavement, down the picture */
+  get feet(): number {
+    return this.ground + 4;
   }
 
   /** where you are on the picture */
@@ -168,7 +180,7 @@ export class Street {
   box(i: number): [number, number, number, number] {
     const lot = this.lots[i];
     if (!lot) return [0, 0, 0, 0];
-    return [lot.x - this.cam, this.h - ROAD - lot.house.h, lot.house.w, lot.house.h];
+    return [lot.x - this.cam, this.ground - lot.house.h, lot.house.w, lot.house.h];
   }
 
   get moving(): boolean {
@@ -192,6 +204,7 @@ export class Street {
     if (w === this.w && h === this.h) return;
     this.w = w;
     this.h = h;
+    this.ground = h - Math.max(ROAD, h > w * 1.3 ? Math.round(h * ROAD_TALL) : 0);
     this.paintSky();
     this.paintSkyline();
     this.cam = this.camGoal();
@@ -229,9 +242,9 @@ export class Street {
   }
 
   draw(ctx: Ctx): void {
-    const { w, h, t } = this;
+    const { w, t } = this;
     const cam = Math.round(this.cam);
-    const g = h - ROAD;
+    const g = this.ground;
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(this.sky, 0, 0);
     this.stars.forEach((s) => {
@@ -268,7 +281,7 @@ export class Street {
     const phase = (((Date.now() / 864e5 - 10962.76) / 29.530588) % 1 + 1) % 1;
     const r = 9;
     const cx = Math.round(this.w * 0.78);
-    const cy = Math.round((this.h - ROAD) * 0.17) + 6;
+    const cy = Math.round(this.ground * 0.17) + 6;
     const lit = Math.cos(phase * Math.PI * 2);
     for (let y = -r; y <= r; y++) {
       const half = Math.sqrt(r * r - y * y);
@@ -344,7 +357,8 @@ export class Street {
     px(ctx, 0, y0, this.w, depth, '#0a0911');
     for (let r = 0; r < depth; r++) {
       const k = r / depth;
-      const shift = Math.round(Math.sin(r * 0.8 + this.t * 1.1) * (0.4 + k * 2.2));
+      const near = Math.min(1, r / ROAD);
+      const shift = Math.round(Math.sin(r * 0.8 + this.t * 1.1) * (0.4 + near * 2.2));
       ctx.globalAlpha = 0.42 * (1 - k) ** 1.5;
       ctx.drawImage(ctx.canvas, 0, Math.max(0, Math.round(g + 4 - r * 1.5)), this.w, 1, shift, y0 + r, this.w, 1);
     }
@@ -353,7 +367,7 @@ export class Street {
 
   private paintSky(): void {
     const { canvas, ctx } = makeCanvas(this.w, this.h);
-    const g = this.h - ROAD;
+    const g = this.ground;
     // the room's own sky: black, down to an ember on the horizon
     const stops = ['#04040b', '#070714', '#0d0b1d', '#190d20', '#2b0f1d', '#45151b'];
     const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
