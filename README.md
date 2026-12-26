@@ -25,7 +25,7 @@ stops, a room of old televisions, and a few small creatures.
 | [`/syrinx`](https://aetherawi.red/syrinx) | a creature made of springs that you can hear. |
 | [`/afterlife`](https://aetherawi.red/afterlife) | a universe that runs in your browser and makes music. |
 | [`/heresiarch/`](https://aetherawi.red/heresiarch/) | a roguelike JRPG whose Python engine runs in your browser. Walk shrine floors and fight with Cheat and Survive. |
-| [`/neighbors`](https://aetherawi.red/neighbors) | links to friends' sites. Each one is a house on a street. Add one in `aethera/neighbors.json`. |
+| [`/neighbors`](https://aetherawi.red/neighbors) | friends' sites, as houses on a street you walk down. Add one in `aethera/neighbors.json`. |
 
 For machines and feed readers there are [`/llms.txt`](https://aetherawi.red/llms.txt),
 [`/feed.xml`](https://aetherawi.red/feed.xml) and a plain-text or Markdown copy of every post.
@@ -43,7 +43,7 @@ uv run pytest -q
 ```
 
 The 3D pages are separate [Vite](https://vite.dev) projects in `oikos/`, `syrinx/`,
-`afterlife/` and `apeiron/`. Each one builds into `aethera/static/<name>/`. The built
+`afterlife/`, `apeiron/` and `neighbors/`. Each one builds into `aethera/static/<name>/`. The built
 bundles are committed, so the server never needs Node. To rebuild one:
 
 ```bash

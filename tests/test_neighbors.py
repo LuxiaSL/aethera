@@ -1,12 +1,13 @@
 """neighbors: friends' sites, from aethera/neighbors.json."""
 
 import json
+import re
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
 from aethera.api import neighbors
-from aethera.api.neighbors import DIRECTORY, HOUSES, Neighbor, load_neighbors
+from aethera.api.neighbors import DIRECTORY, Neighbor, load_neighbors
 
 
 def _write(tmp_path: Path, data: object) -> Path:
@@ -29,12 +30,11 @@ def test_a_bad_entry_is_left_out(tmp_path: Path):
         {"name": "script", "url": "javascript:alert(1)"},
         {"name": "no url"},
         {"name": "typo", "url": "https://example.com", "colour": "#ffffff"},
-        {"name": "lost button", "url": "https://example.com", "button": "nope.gif"},
         "not even an object",
     ]))
     assert [n["name"] for n in street] == ["ok"]
     assert street[0]["host"] == "example.com"
-    assert street[0]["house"] in HOUSES
+    assert street[0]["color"].startswith("#")
 
 
 def test_an_unreadable_list_is_an_empty_street(tmp_path: Path):
@@ -51,13 +51,16 @@ def test_page_links_out_in_a_new_tab(client: TestClient, monkeypatch, tmp_path: 
     assert "<b>friend</b>" not in html
 
 
-def test_empty_street(client: TestClient, monkeypatch):
-    monkeypatch.setattr(neighbors, "NEIGHBORS", [])
-    r = client.get("/neighbors")
-    assert r.status_code == 200
-    assert "no neighbors yet" in r.text
+def test_every_named_house_is_built():
+    """A house nobody built would quietly turn into a plain one."""
+    root = Path(__file__).resolve().parents[1]
+    built = re.search(r"HOUSES: Record<string, House> = \{([^}]*)\}", (root / "neighbors/src/houses.ts").read_text())
+    assert built
+    names = {n.strip() for n in built.group(1).split(",")}
+    assert {n["house"] for n in load_neighbors() if n["house"]} <= names
 
 
-def test_houses_are_square_with_the_page():
-    for name, rows in HOUSES.items():
-        assert len(rows) == 12 and {len(r) for r in rows} == {16}, name
+def test_the_street_is_committed():
+    """The Docker image never runs npm."""
+    root = Path(__file__).resolve().parents[1]
+    assert (root / "aethera/static/neighbors/neighbors.js").is_file()

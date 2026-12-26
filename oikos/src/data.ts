@@ -23,6 +23,7 @@
  */
 
 import { KEY as AFTERLIFE_KEY } from '../../afterlife/src/engine/persist';
+import type { NeighborEntry } from '../../neighbors/src/street';
 
 export interface Site {
   id: string;
@@ -55,23 +56,11 @@ export interface PostEntry {
   excerpt: string;
 }
 
-/** a friend's site: a house on the street (aethera/api/neighbors.py) */
-export interface NeighborEntry {
-  name: string;
-  url: string;
-  host: string;
-  blurb: string;
-  color: string;
-  house: string;
-}
-
 export interface Directory {
   sites: Site[];
   files: FileEntry[];
   posts: PostEntry[];
   neighbors: NeighborEntry[];
-  /** the houses they live in, as rows of pixels */
-  houses: Record<string, string[]>;
 }
 
 export function readDirectory(): Directory {
@@ -83,10 +72,9 @@ export function readDirectory(): Directory {
       files: parsed.files ?? [],
       posts: parsed.posts ?? [],
       neighbors: parsed.neighbors ?? [],
-      houses: parsed.houses ?? {},
     };
   } catch {
-    return { sites: [], files: [], posts: [], neighbors: [], houses: {} };
+    return { sites: [], files: [], posts: [], neighbors: [] };
   }
 }
 

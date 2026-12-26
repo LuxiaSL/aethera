@@ -16,7 +16,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse, Response
 from sqlmodel import Session, select
 
-from aethera.api.neighbors import HOUSES, NEIGHBORS
+from aethera.api.neighbors import NEIGHBORS
 from aethera.models.models import Post
 from aethera.utils.templates import templates
 
@@ -171,7 +171,8 @@ SITES: list[dict] = [
         "kind": "links",
         "accent": "#ff8fc7",
         "tagline": "friends' sites",
-        "about": "A street of other people's websites. Each house is a link.",
+        "about": "A street of other people's websites. Walk it with the arrow "
+                 "keys; every door goes to somebody's site.",
         "details": [["kind", "links"]],
         "tune": True,
     },
@@ -251,7 +252,7 @@ def render_room(request: Request, session: Session, *, canonical: str = "/") -> 
             "sites": SITES,
             "files": FILES,
             "oikos": {"sites": SITES, "files": FILES, "posts": _recent_posts(session),
-                      "neighbors": NEIGHBORS, "houses": HOUSES},
+                      "neighbors": NEIGHBORS},
         },
     )
 

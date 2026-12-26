@@ -24,6 +24,7 @@ oikos/node_modules
 oikos/shots/
 afterlife/node_modules/
 afterlife/shots/
+neighbors/node_modules/
 blog.sqlite
 irc.sqlite
 *.db
